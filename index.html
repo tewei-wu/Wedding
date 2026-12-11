@@ -88,28 +88,21 @@ main>section:not(.hero){padding:100px 24px;text-align:center}.section-inner{max-
 </div><p class="hint">邀請你以溫柔的色彩，一起點綴我們的婚禮。</p></div></section>
 
 <section id="rsvp" class="rsvp"><div class="section-inner">
-<form id="rsvpForm" class="form-card" method="POST" target="hiddenFrame" autocomplete="off"><div class="form-head"><div class="section-kicker">04 / R.S.V.P.</div><h2 class="section-title">出席回函</h2><div class="section-kicker">Awaiting your reply</div><p>期待在這一天，與重要的你一起留下美好回憶。</p></div>
+<form id="rsvpForm" class="form-card" action="https://docs.google.com/forms/d/e/1FAIpQLSd0shouNtn4s-lXfjmMyV8bIiTFDZL8MSW-Bh5jt1vlFipvNQ/formResponse" method="POST" target="hiddenFrame" autocomplete="off"><div class="form-head"><div class="section-kicker">04 / R.S.V.P.</div><h2 class="section-title">出席回函</h2><div class="section-kicker">Awaiting your reply</div><p>期待在這一天，與重要的你一起留下美好回憶。</p></div>
 <div class="form-grid">
-<div class="field"><label for="guestName">姓名 <span>NAME</span></label><input id="guestName" type="text" required autocomplete="off"></div>
-<div class="field"><label for="contact">信箱 <span>EMAIL</span></label><input id="contact" type="email" required autocomplete="off"></div>
-<div class="field"><label for="relationship">賓客身分 <span>RELATIONSHIP</span></label><select id="relationship" required><option value="" selected disabled></option><option>男方家人親戚</option><option>男方好友</option><option>男方同事</option><option>女方家人親戚</option><option>女方好友</option><option>女方同事</option></select></div>
-<div class="field"><label for="guestCount">參加午宴人數 <span>GUESTS</span></label><input id="guestCount" type="number" min="0" step="1" required inputmode="numeric" autocomplete="off"></div>
-<div class="conditional" id="mealFields" hidden><div class="field"><label for="diet">飲食需求 <span>DIETARY NEEDS</span></label><select id="diet" disabled><option value="" selected disabled></option><option>葷食</option><option>素食</option></select></div><div class="field"><label for="chair">是否需要兒童椅 <span>HIGH CHAIR</span></label><select id="chair" disabled><option value="" selected disabled></option><option>不需要</option><option>需要</option></select></div></div>
+<div class="field"><label for="guestName">姓名 <span>NAME</span></label><input id="guestName" name="entry.352119414" type="text" required autocomplete="off"></div>
+<div class="field"><label for="contact">信箱 <span>EMAIL</span></label><input id="contact" name="entry.161983048" type="email" required autocomplete="off"></div>
+<div class="field"><label for="relationship">賓客身分 <span>RELATIONSHIP</span></label><select id="relationship" name="entry.701215071" required><option value="" selected disabled></option><option>男方家人親戚</option><option>男方好友</option><option>男方同事</option><option>女方家人親戚</option><option>女方好友</option><option>女方同事</option></select></div>
+<div class="field"><label for="guestCount">參加午宴人數 <span>GUESTS</span></label><input id="guestCount" name="entry.1936123494" type="number" min="0" step="1" required inputmode="numeric" autocomplete="off"></div>
+<div class="conditional" id="mealFields" hidden><div class="field"><label for="diet">飲食需求 <span>DIETARY NEEDS</span></label><select id="diet" name="entry.1814051272" disabled><option value="" selected disabled></option><option>葷食</option><option>素食</option></select></div><div class="field"><label for="chair">是否需要兒童椅 <span>HIGH CHAIR</span></label><select id="chair" name="entry.1230447151" disabled><option value="" selected disabled></option><option>不需要</option><option>需要</option></select></div></div>
 
-<div class="field full"><label for="message">給新人的話 <span>MESSAGE</span></label><textarea id="message" autocomplete="off"></textarea></div>
+<div class="field full"><label for="message">給新人的話 <span>MESSAGE</span></label><textarea id="message" name="entry.1105894153" autocomplete="off"></textarea></div>
 </div><button type="submit" class="submit" id="submitButton">確認送出　SUBMIT</button><p class="form-note">若無法出席，午宴人數請填 0。</p><p id="status" class="status" role="status" aria-live="polite"></p>
 </form><iframe id="hiddenFrame" name="hiddenFrame" title="回函提交" hidden></iframe>
 </div></section>
 </main><footer class="footer"><div class="sign">Edward Wu &amp; Jan Chang</div><p>2027 · 03 · 28　|　WITH LOVE</p></footer>
 <script>
 "use strict";
-// 僅填入 Google Forms 的公開表單 ID 及相應 entry 數字 ID。
-// 不要將預填網址的欄位值複製到此處。
-// 下拉選項文字必須與實際 Google 表單選項完全相同。
-const GOOGLE_FORM = {
-  formId: "1FAIpQLSd0shouNtn4s-lXfjmMyV8bIiTFDZL8MSW-Bh5jt1vlFipvNQ",
-  entries: { guestName: "352119414", contact: "161983048", relationship: "701215071", guestCount: "1936123494", diet: "1814051272", chair: "1230447151", message: "1105894153" }
-};
 const wedding = new Date("2027-03-28T12:30:00+08:00").getTime();
 function countdown(){
   const remaining = Math.max(0, Math.floor((wedding-Date.now())/1000));
@@ -126,26 +119,37 @@ function syncMeal(){
 }
 count.addEventListener("input",syncMeal);syncMeal();
 function setStatus(message,type=""){status.textContent=message;status.className="status "+type}
-let pending=false,timer;
-form.addEventListener("submit",event=>{
-  event.preventDefault();
-  if(pending)return;
-  const id=GOOGLE_FORM.formId;
-  const entries=GOOGLE_FORM.entries;
-  if(!/^[\w-]+$/.test(id)||!Object.values(entries).every(v=>/^(entry\.)?\d+$/.test(v))){
-    setStatus("回函尚未連結至 Google 表單，目前無法送出。","error");return;
+// 原生 HTML POST：瀏覽器自行傳送有 name 的表單欄位。
+let pending = false, timer;
+form.addEventListener("submit", event => {
+  if (pending) {
+    event.preventDefault();
+    return;
   }
-  for(const [key,val] of Object.entries(entries))document.getElementById(key).name=val.startsWith("entry.")?val:"entry."+val;
-  form.action="https://docs.google.com/forms/d/e/"+id+"/formResponse";
-  pending=true;button.disabled=true;setStatus("回函傳送中…");
-  timer=setTimeout(()=>{pending=false;button.disabled=false;setStatus("未能確認傳送結果，請勿重複送出，請與新人確認。","error");},18000);
-  HTMLFormElement.prototype.submit.call(form);
+
+  // ?debug=1 時直接顯示 Google 回應，方便排查；一般模式保留隱藏式 Iframe。
+  const debug = new URLSearchParams(window.location.search).get("debug") === "1";
+  form.target = debug ? "_self" : "hiddenFrame";
+  if (debug) return;
+
+  pending = true;
+  button.disabled = true;
+  setStatus("回函傳送中…");
+  timer = setTimeout(() => {
+    pending = false;
+    button.disabled = false;
+    setStatus("未能確認傳送結果，請勿重複送出，請與新人確認。", "error");
+  }, 18000);
+  // 不取消預設提交，瀏覽器直接 POST 給 Google Forms。
 });
-frame.addEventListener("load",()=>{
-  if(!pending)return;
-  clearTimeout(timer);pending=false;button.disabled=false;
-  // 跨來源 iframe 無法讀取 Google 的回應，不能保證已成功寫入。
-  setStatus("傳送程序已結束，感謝您的回函。若需確認是否收件，請與新人聯繫。","ok");
+
+frame.addEventListener("load", () => {
+  if (!pending) return;
+  clearTimeout(timer);
+  pending = false;
+  button.disabled = false;
+  // Google 回應為跨來源內容，iframe load 不能證明已成功收件。
+  setStatus("資料傳送程序已結束，但尚無法確認 Google 表單是否已收件。請與新人確認後再重送。");
 });
 </script>
 </body>
