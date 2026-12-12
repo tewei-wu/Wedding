@@ -88,7 +88,7 @@ main>section:not(.hero){padding:100px 24px;text-align:center}.section-inner{max-
 </div><p class="hint">邀請你以溫柔的色彩，一起點綴我們的婚禮。</p></div></section>
 
 <section id="rsvp" class="rsvp"><div class="section-inner">
-<form id="rsvpForm" class="form-card" action="https://docs.google.com/forms/d/e/1FAIpQLSd0shouNtn4s-lXfjmMyV8bIiTFDZL8MSW-Bh5jt1vlFipvNQ/formResponse" method="POST" target="hiddenFrame" autocomplete="off"><div class="form-head"><div class="section-kicker">04 / R.S.V.P.</div><h2 class="section-title">出席回函</h2><div class="section-kicker">Awaiting your reply</div><p>期待在這一天，與重要的你一起留下美好回憶。</p></div>
+<form id="rsvpForm" class="form-card" action="https://docs.google.com/forms/d/e/1FAIpQLSd0shouNtn4s-lXfjmMyV8bIiTFDZL8MSW-Bh5jt1vlFipvNQ/formResponse" method="POST" target="_self" autocomplete="off"><div class="form-head"><div class="section-kicker">04 / R.S.V.P.</div><h2 class="section-title">出席回函</h2><div class="section-kicker">Awaiting your reply</div><p>期待在這一天，與重要的你一起留下美好回憶。</p></div>
 <div class="form-grid">
 <div class="field"><label for="guestName">姓名 <span>NAME</span></label><input id="guestName" name="entry.352119414" type="text" required autocomplete="off"></div>
 <div class="field"><label for="contact">信箱 <span>EMAIL</span></label><input id="contact" name="entry.161983048" type="email" required autocomplete="off"></div>
@@ -98,7 +98,7 @@ main>section:not(.hero){padding:100px 24px;text-align:center}.section-inner{max-
 
 <div class="field full"><label for="message">給新人的話 <span>MESSAGE</span></label><textarea id="message" name="entry.1105894153" autocomplete="off"></textarea></div>
 </div><button type="submit" class="submit" id="submitButton">確認送出　SUBMIT</button><p class="form-note">若無法出席，午宴人數請填 0。</p><p id="status" class="status" role="status" aria-live="polite"></p>
-</form><iframe id="hiddenFrame" name="hiddenFrame" title="回函提交" hidden></iframe>
+</form>
 </div></section>
 </main><footer class="footer"><div class="sign">Edward Wu &amp; Jan Chang</div><p>2027 · 03 · 28　|　WITH LOVE</p></footer>
 <script>
@@ -111,7 +111,7 @@ function countdown(){
   if(remaining===0)document.getElementById("count-note").textContent="今天，是我們的幸福時刻。";
 }
 countdown();setInterval(countdown,1000);
-const form=document.getElementById("rsvpForm"), count=document.getElementById("guestCount"), group=document.getElementById("mealFields"), status=document.getElementById("status"), button=document.getElementById("submitButton"), frame=document.getElementById("hiddenFrame");
+const form=document.getElementById("rsvpForm"), count=document.getElementById("guestCount"), group=document.getElementById("mealFields"), status=document.getElementById("status"), button=document.getElementById("submitButton");
 function syncMeal(){
   const show=count.value!=="" && Number.isInteger(Number(count.value)) && Number(count.value)>0;
   group.hidden=!show;
@@ -119,37 +119,43 @@ function syncMeal(){
 }
 count.addEventListener("input",syncMeal);syncMeal();
 function setStatus(message,type=""){status.textContent=message;status.className="status "+type}
-// 原生 HTML POST：瀏覽器自行傳送有 name 的表單欄位。
-let pending = false, timer;
-form.addEventListener("submit", event => {
-  if (pending) {
+// AJAX 使用與已通過實測的 google-form-test.html 相同的 POST 設定。
+let sending = false;
+form.addEventListener("submit", async event => {
+  if (sending) {
     event.preventDefault();
     return;
   }
 
-  // ?debug=1 時直接顯示 Google 回應，方便排查；一般模式保留隱藏式 Iframe。
-  const debug = new URLSearchParams(window.location.search).get("debug") === "1";
-  form.target = debug ? "_self" : "hiddenFrame";
-  if (debug) return;
+  // 保留 ?debug=1 直接檢視 Google 表單回傳頁的功能。
+  if (new URLSearchParams(window.location.search).get("debug") === "1") return;
 
-  pending = true;
+  event.preventDefault();
+  const data = new URLSearchParams(new FormData(form));
+  sending = true;
   button.disabled = true;
   setStatus("回函傳送中…");
-  timer = setTimeout(() => {
-    pending = false;
-    button.disabled = false;
-    setStatus("未能確認傳送結果，請勿重複送出，請與新人確認。", "error");
-  }, 18000);
-  // 不取消預設提交，瀏覽器直接 POST 給 Google Forms。
-});
 
-frame.addEventListener("load", () => {
-  if (!pending) return;
-  clearTimeout(timer);
-  pending = false;
-  button.disabled = false;
-  // Google 回應為跨來源內容，iframe load 不能證明已成功收件。
-  setStatus("資料傳送程序已結束，但尚無法確認 Google 表單是否已收件。請與新人確認後再重送。");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    await fetch(form.action, {
+      method: "POST",
+      mode: "no-cors",
+      credentials: "omit",
+      body: data,
+      signal: controller.signal
+    });
+    // no-cors 回應不可讀取，不將請求完成等同於 Google 確認收件。
+    setStatus("回函傳送程序已完成，謝謝您的填寫。若需確認收件，請與新人聯繫。");
+  } catch (error) {
+    setStatus("未能確認回函傳送結果：" + error.message + "。請先與新人確認，避免重複提交。", "error");
+  } finally {
+    clearTimeout(timeout);
+    sending = false;
+    button.disabled = false;
+  }
 });
 </script>
 </body>
