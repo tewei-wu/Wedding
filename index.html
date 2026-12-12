@@ -69,7 +69,7 @@ main>section:not(.hero){padding:100px 24px;text-align:center}.section-inner{max-
 .range-head output{font:500 31px/1 var(--serif);font-variant-numeric:lining-nums tabular-nums;color:#a7774c}
 .range-unit{border:1px solid #d4a373;border-radius:999px;padding:2px 11px;font:500 14px/1.5 var(--serif);color:#956f4d}
 .range-scale{font:500 14px/1.2 var(--serif);color:#857f74;margin-top:-3px}
-#rsvpForm .range-field input[type="range"]{--progress:0%;display:block;appearance:none;-webkit-appearance:none;width:100%;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:pan-y}
+#rsvpForm .range-field input[type="range"]{--progress:0%;display:block;appearance:none;-webkit-appearance:none;width:100%;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
 #rsvpForm .range-field input[type="range"]::-webkit-slider-runnable-track{height:7px;border-radius:999px;background:linear-gradient(to right,#d4a373 0%,#d4a373 var(--progress),#f0e8e0 var(--progress),#f0e8e0 100%)}
 #rsvpForm .range-field input[type="range"]::-moz-range-track{height:7px;border-radius:999px;background:linear-gradient(to right,#d4a373 0%,#d4a373 var(--progress),#f0e8e0 var(--progress),#f0e8e0 100%)}
 #rsvpForm .range-field input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-9.5px;border:2px solid #d4a373;border-radius:50%;background:#fff;box-shadow:0 2px 6px #8e6f4220}
@@ -231,8 +231,62 @@ function syncMeal(){
     refreshSlider(slider);
   }
 }
+// 手機專用：用 Pointer Events 追蹤手指，避免滑動過程被頁面捲動中斷。
+function enableTouchDrag(slider){
+  const input = slider.input;
+  let activePointer = null;
+
+  function updateFromPointer(event){
+    const rect = input.getBoundingClientRect();
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const step = Number(input.step) || 1;
+    // 軌道的有效範圍以圓形滑塊中心為準。
+    const thumbRadius = 13;
+    const usableWidth = Math.max(1, rect.width - thumbRadius * 2);
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - thumbRadius) / usableWidth));
+    const snapped = min + Math.round(ratio * (max - min) / step) * step;
+    const value = String(Math.max(min, Math.min(max, snapped)));
+    if (input.value !== value) {
+      input.value = value;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    }
+  }
+
+  input.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || input.disabled || activePointer !== null) return;
+    event.preventDefault();
+    activePointer = event.pointerId;
+    if (input.setPointerCapture) {
+      try { input.setPointerCapture(event.pointerId); } catch (_) { /* 舊版瀏覽器仍保留直接滑軌操作 */ }
+    }
+    updateFromPointer(event);
+  }, {passive:false});
+
+  input.addEventListener("pointermove", event => {
+    if (event.pointerId !== activePointer || input.disabled) return;
+    event.preventDefault();
+    updateFromPointer(event);
+  }, {passive:false});
+
+  input.addEventListener("pointerup", event => {
+    if (event.pointerId !== activePointer) return;
+    if (!input.disabled) updateFromPointer(event);
+    activePointer = null;
+    if (input.hasPointerCapture && input.hasPointerCapture(event.pointerId)) {
+      input.releasePointerCapture(event.pointerId);
+    }
+  });
+
+  function cancelDrag(event){
+    if (event.pointerId === activePointer) activePointer = null;
+  }
+  input.addEventListener("pointercancel", cancelDrag);
+  input.addEventListener("lostpointercapture", cancelDrag);
+}
 for (const slider of sliders) {
   slider.input.addEventListener("input", () => refreshSlider(slider));
+  enableTouchDrag(slider);
 }
 function syncInvitation(changed){
   if (changed === invitationNone && invitationNone.checked) {
